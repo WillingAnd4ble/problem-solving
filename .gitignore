@@ -1,0 +1,9 @@
+# .NET build output
+bin/
+obj/
+
+# Editor / OS clutter
+.vscode/
+.idea/
+*.swp
+.DS_Store
