@@ -2,6 +2,8 @@
 // ./run.sh watch  -> re-run on every save
 // ./run.sh bigo   -> estimate Big-O of Solve
 
+using System.Formats.Asn1;
+
 if (args.Length > 0 && args[0] == "bigo")
 {
     // Gen.Number = Solve gets n itself. For arrays use Gen.Array, for strings Gen.String.
@@ -35,23 +37,21 @@ double Power(double x, int power)
 }
 double Solve(double x, int power)
 {
-    // Divide until remainder
     int helper = power;
-    double divided = 1;
-
-    while (helper > 0){
-        if (helper % 2 == 0) 
-        { 
-            divided *= Power(x, helper/2);
-            helper = helper/2;
-        }
-        else 
-        { 
-            divided *= Power(x, 1); 
-            helper--;
-        };
-        
+    
+    bool odd = false;
+    if (power % 2 == 0)
+    {
+        helper = power / 2;
     }
-    return divided;
+    else
+    {
+        helper = ( power - 1 ) / 2;
+        odd = true;
+    }
+    double half = Power(x, helper);
+    double answer = odd ? half*half * x : half*half;
+    
+    return answer;
 }
 // =================== SOLUTION ===================
