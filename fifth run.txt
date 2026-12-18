@@ -1,0 +1,25 @@
+./run.sh bigo
+           n      time/call   x prev
+          16         1.5 us        -
+          32         1.5 us     1.01
+          64         1.4 us     0.97
+         128         1.4 us     0.97
+         256         1.5 us     1.05
+         512         1.4 us     0.97
+        1024         1.4 us     1.01
+        2048         1.4 us     1.01
+        4096         1.4 us     0.97
+        8192         1.7 us     1.19
+       16384         1.4 us     0.86
+
+Empirical exponent (t ~ n^k): k = 0.02   (time growth small->large n: x1.0)
+Fit (lower = better):
+  O(1)        0.055
+  O(log n)    0.207
+  O(n)        1.564
+  O(n log n)  1.789
+  O(n^2)      3.152
+  O(n^3)      4.740
+  O(2^n)      3673.802
+
+>>> Estimated complexity: O(1)

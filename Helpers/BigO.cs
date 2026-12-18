@@ -17,6 +17,11 @@ static class BigO
 
     static class Sink<R> { public static R Value; } // stores results so the JIT can't skip the work
 
+    // Operation counter: put `BigO.Ops++;` next to the operation you want counted
+    // (e.g. each multiplication). The report then shows how many ran per call.
+    // If you never increment it, the ops columns are hidden.
+    public static long Ops;
+
     // Overload for void functions.
     public static void Analyze<T>(Func<int, T> generate, Action<T> algorithm,
         int startN = 16, int maxN = 1 << 24, double maxSingle = 1.0, double totalBudget = 10.0)
@@ -29,19 +34,38 @@ static class BigO
         Console.SetOut(new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true });
         for (int k = 0; k < 5; k++) Sink<R>.Value = algorithm(generate(startN)); // JIT warm-up
 
+        // Probe: does the algorithm count anything? If not, hide the ops columns.
+        Ops = 0;
+        Sink<R>.Value = algorithm(generate(startN));
+        bool countOps = Ops > 0;
+
         var ns = new List<int>();
         var ts = new List<double>();
+        var ops = new List<long>();
         var total = Stopwatch.StartNew();
         int n = startN;
         bool slowGrowth = false;
 
-        Console.WriteLine($"{"n",12} {"time/call",14} {"x prev",8}");
+        Console.WriteLine($"{"n",12} {"time/call",14} {"x prev",8}" +
+                          (countOps ? $" {"ops/call",16} {"ops x prev",10}" : ""));
         while (true)
         {
             GC.Collect();
             double t = Measure(generate, algorithm, n);
             string ratio = ts.Count > 0 && ts[^1] > 0 ? $"{t / ts[^1]:F2}" : "-";
-            Console.WriteLine($"{n,12} {Fmt(t),14} {ratio,8}");
+            string opsCols = "";
+            if (countOps)
+            {
+                // One separate, untimed call to count operations exactly.
+                var input = generate(n);
+                Ops = 0;
+                Sink<R>.Value = algorithm(input);
+                long o = Ops;
+                string oRatio = ops.Count > 0 && ops[^1] > 0 ? $"{(double)o / ops[^1]:F2}" : "-";
+                opsCols = $" {o,16:N0} {oRatio,10}";
+                ops.Add(o);
+            }
+            Console.WriteLine($"{n,12} {Fmt(t),14} {ratio,8}{opsCols}");
             ns.Add(n); ts.Add(t);
 
             if (t > maxSingle || total.Elapsed.TotalSeconds > totalBudget || n >= maxN) break;
@@ -54,6 +78,9 @@ static class BigO
         }
 
         Fit(ns, ts);
+        if (countOps && ops[0] > 0)
+            Console.WriteLine($"Ops growth small->large n: x{(double)ops[^1] / ops[0]:F1}  " +
+                              $"(n grew x{(double)ns[^1] / ns[0]:F1})");
     }
 
     static double Measure<T, R>(Func<int, T> generate, Func<T, R> algorithm, int n)
