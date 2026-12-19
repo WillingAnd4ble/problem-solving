@@ -5,6 +5,7 @@
 using System.Data;
 using System.Diagnostics.Metrics;
 using System.Formats.Asn1;
+using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography.X509Certificates;
 
 // var map = new MyHashMap<int, double>();
@@ -65,7 +66,7 @@ void Precompute(int indexes, double numbase)
 */
 
 
-double Solve(double x, int power)
+double SolveRecursively(double x, int power)
 {
     int helper = power;
     double answer = 1 ;
@@ -76,7 +77,7 @@ double Solve(double x, int power)
     {
         helper /= 2;
 
-        answer *= Solve(x, helper);
+        answer *= SolveRecursively(x, helper);
         
         bool odd = false;
         BigO.Ops += odd ? 2 : 1;
@@ -87,7 +88,7 @@ double Solve(double x, int power)
     {
         if (helper != 1) helper = (helper - 1) / 2; else return x;
 
-        answer *= Solve(x, helper);
+        answer *= SolveRecursively(x, helper);
 
         bool odd = true;
         BigO.Ops += odd ? 2 : 1;
@@ -96,5 +97,14 @@ double Solve(double x, int power)
     }
 
 }
+
+double Solve(double x, int power)
+{
+    // log(x^n) = n * ln(x)  ->  x^n = e^(n * ln(x))
+    double LogOfResult= power * Math.Log(x);
+    BigO.Ops += 3;
+    return Math.Exp( LogOfResult);
+}
+
 
 // =================== SOLUTION ===================
